@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Демо: калькулятор и онлайн-запись</title>
+<meta name="claude:search" content="Демо-страница для лендинга услуг: калькулятор стоимости с выбором услуг и опций, затем онлайн-запись на свободное время в календаре. Посетитель считает цену, выбирает день и слот, оставляет имя и телефон, и слот становится занятым. Похоже на виджет записи в салон или к специалисту.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6570,#9aa5b0);--line:light-dark(#e3e6ea,#2a3138);--card:light-dark(#f5f6f8,#182027);--acc:#ffd84a;--dark:#101418}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;margin:0 0 12px;font-weight:800}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:var(--dark);color:#fff;padding:36px 0 28px}
+.hero h1{font-size:clamp(30px,5vw,48px)}
+.hero p{color:#b9c2cb;max-width:620px;margin:0}
+.tag{display:inline-block;background:var(--acc);color:#101418;font-weight:600;font-size:13px;padding:3px 10px;border-radius:99px;margin-bottom:14px}
+</style>
+<header class="hero"><div class="wrap">
+<span class="tag">Демо-пример · услуги и цены условные</span>
+<h1>Посчитайте стоимость и запишитесь за 1 минуту</h1>
+<p>Так будет работать блок на вашем сайте: клиент выбирает услуги, сразу видит цену и записывается только на свободное время. Заявка приходит вам в Telegram и в календарь.</p>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;padding:28px 0 40px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border-radius:18px;padding:22px}
+.box h2{font-size:24px}
+.step{font-size:13px;color:var(--mut);margin-bottom:4px}
+.svc{display:flex;gap:12px;align-items:center;padding:12px 14px;border:2px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--bg);min-height:56px}
+.svc.on{border-color:var(--ink)}
+.svc input{width:22px;height:22px;accent-color:#101418}
+.svc b{display:block;font-weight:600}
+.svc small{color:var(--mut)}
+.svc .p{margin-left:auto;font-weight:800;white-space:nowrap}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;min-height:44px}
+.opt.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.total{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap;border-top:2px solid var(--line);padding-top:14px;margin-top:6px}
+.total .sum{font-size:40px;font-weight:800;background:var(--acc);color:#101418;padding:0 10px;border-radius:8px;line-height:1.2}
+.total small{color:var(--mut)}
+</style>
+<main class="wrap grid">
+<section class="box">
+<div class="step">Шаг 1</div><h2>Калькулятор стоимости</h2>
+<div id="svcs"></div>
+<div class="step">Дополнительно</div>
+<div class="opts" id="opts"></div>
+<div class="total"><div><small>Итого · <span id="dur">0</span> мин</small><br><span id="disc" style="font-size:13px;color:var(--mut)"></span></div><span class="sum" id="sum">0 ₽</span></div>
+</section>
+
+<style>
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.day{flex:none;scroll-snap-align:start;width:64px;padding:8px 0;border-radius:12px;border:2px solid var(--line);background:var(--bg);text-align:center;line-height:1.2}
+.day small{display:block;color:var(--mut);font-size:13px}
+.day.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.day.on small{color:inherit}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:14px 0}
+.slot{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-weight:600}
+.slot:disabled{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.slot.on{background:var(--acc);border-color:var(--acc);color:#101418}
+.form{display:grid;gap:10px}
+.form input{font-size:16px;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);min-height:48px}
+.go{min-height:52px;border:0;border-radius:12px;background:var(--dark);color:#fff;font-weight:800;font-size:17px}
+:root[data-theme=dark] .go{background:var(--acc);color:#101418}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .go{background:var(--acc);color:#101418}}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.msg{display:none;background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:14px;margin-top:12px}
+.legend{font-size:13px;color:var(--mut)}
+</style>
+<section class="box">
+<div class="step">Шаг 2</div><h2>Выберите время</h2>
+<div class="days" id="days"></div>
+<div class="slots" id="slots"></div>
+<div class="legend">Зачёркнутые слоты уже заняты — записаться на них нельзя.</div>
+<form class="form" id="f" style="margin-top:14px">
+<input id="nm" placeholder="Ваше имя" required autocomplete="name">
+<input id="ph" placeholder="Телефон" required type="tel" autocomplete="tel">
+<button class="go" id="go" disabled>Выберите время</button>
+</form>
+<div class="msg" id="msg"></div>
+</section>
+</main>
+
+<style>
+.how{background:var(--dark);color:#fff;padding:32px 0}
+.how h2{font-size:26px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.flow div{border-top:3px solid var(--acc);padding-top:10px;color:#c9d1d8}
+.flow b{color:#fff;display:block}
+</style>
+<section class="how"><div class="wrap">
+<h2>Что происходит после записи</h2>
+<div class="flow">
+<div><b>Слот закрывается</b>Никто другой не займёт это время</div>
+<div><b>Заявка в Telegram</b>С услугами, суммой и контактами</div>
+<div><b>Событие в календаре</b>Google или Яндекс Календарь</div>
+<div><b>Напоминание клиенту</b>За день до визита</div>
+</div></div></section>
+
+<script>
+{
+const S=[
+{id:'a',n:'Консультация',d:'Разбор задачи, рекомендации',p:2000,t:30},
+{id:'b',n:'Базовая услуга',d:'Основной объём работ',p:4500,t:60},
+{id:'c',n:'Расширенная услуга',d:'Полный комплекс',p:7900,t:90},
+{id:'e',n:'Экспресс-вариант',d:'Быстро, по минимуму',p:2900,t:40}];
+const O=[{id:'x',n:'Выезд на дом +1500 ₽',p:1500},{id:'y',n:'Срочно сегодня +20%',k:.2},{id:'z',n:'Материалы включены +900 ₽',p:900}];
+const sel=new Set(['b']),opt=new Set();
+const $=i=>document.getElementById(i),fmt=n=>n.toLocaleString('ru-RU')+' ₽';
+let booked={};try{booked=JSON.parse(localStorage.getItem('demoBook')||'{}')}catch(e){}
+function calc(){
+ let s=0,t=0;S.forEach(x=>{if(sel.has(x.id)){s+=x.p;t+=x.t}});
+ O.forEach(o=>{if(opt.has(o.id)&&o.p)s+=o.p});
+ if(opt.has('y'))s=Math.round(s*1.2);
+ let d='';if(sel.size>=2){s=Math.round(s*.9);d='Скидка 10% за 2+ услуги'}
+ $('sum').textContent=fmt(s);$('dur').textContent=t;$('disc').textContent=d;return{s,t};
+}
+function rSvc(){
+ $('svcs').innerHTML=S.map(x=>`<label class="svc ${sel.has(x.id)?'on':''}"><input type="checkbox" data-s="${x.id}" ${sel.has(x.id)?'checked':''}><span><b>${x.n}</b><small>${x.d} · ${x.t} мин</small></span><span class="p">${fmt(x.p)}</span></label>`).join('');
+ $('opts').innerHTML=O.map(o=>`<button type="button" class="opt ${opt.has(o.id)?'on':''}" data-o="${o.id}">${o.n}</button>`).join('');
+ calc();
+}
+$('svcs').addEventListener('change',e=>{const i=e.target.dataset.s;if(!i)return;e.target.checked?sel.add(i):sel.delete(i);rSvc()});
+$('opts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const i=b.dataset.o;opt.has(i)?opt.delete(i):opt.add(i);rSvc()});
+const now=new Date(),days=[];
+for(let i=0;i<10;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);if(d.getDay()!==0)days.push(d)}
+const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const H=['10:00','11:00','12:00','13:30','15:00','16:00','17:00','18:30'];
+const busy=(d,h)=>{const n=(d.getDate()*7+H.indexOf(h)*13+d.getMonth())%5;return n===0||n===3||!!booked[key(d)+' '+h]||(key(d)===key(now)&&+h.slice(0,2)<=now.getHours())};
+let dI=0,slot=null;
+function rDays(){
+ $('days').innerHTML=days.map((d,i)=>`<button type="button" class="day ${i===dI?'on':''}" data-d="${i}"><small>${d.toLocaleDateString('ru-RU',{weekday:'short'})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('ru-RU',{month:'short'})}</small></button>`).join('');
+ const d=days[dI];
+ $('slots').innerHTML=H.map(h=>`<button type="button" class="slot ${slot===h?'on':''}" data-h="${h}" ${busy(d,h)?'disabled':''}>${h}</button>`).join('');
+ $('go').disabled=!slot;$('go').textContent=slot?`Записаться на ${d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}, ${slot}`:'Выберите время';
+}
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dI=+b.dataset.d;slot=null;rDays()});
+$('slots').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;slot=b.dataset.h;rDays()});
+$('f').addEventListener('submit',e=>{
+ e.preventDefault();if(!slot)return;
+ const d=days[dI],c=calc(),names=S.filter(x=>sel.has(x.id)).map(x=>x.n).join(', ')||'—';
+ booked[key(d)+' '+slot]=1;try{localStorage.setItem('demoBook',JSON.stringify(booked))}catch(e){}
+ const m=$('msg');m.style.display='block';
+ m.innerHTML='';const t=document.createElement('div');
+ t.innerHTML=`<b>Вы записаны!</b><br>${d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})}, ${slot}<br>Услуги: ${names}<br>Сумма: ${fmt(c.s)}<br><small style="color:var(--mut)">В демо заявка никуда не отправляется. На вашем сайте она придёт в Telegram и календарь, а этот слот станет занятым для всех.</small>`;
+ t.prepend(document.createTextNode($('nm').value.slice(0,40)+', '));m.append(t);
+ slot=null;rDays();
+});
+rSvc();rDays();
+}
+</script>
+</body></html>
